@@ -21,6 +21,7 @@ import net.kdt.pojavlaunch.utils.JREUtils;
 import java.io.File;
 import java.io.IOException;
 import java.util.LinkedHashMap;
+import java.util.Locale;
 
 public class LauncherPreferences {
     public static final String PREF_KEY_CURRENT_PROFILE = "currentProfile";
@@ -173,13 +174,22 @@ public class LauncherPreferences {
     private static int findBestResolution(Context context, boolean isDevicePowerful) {
         DisplayMetrics metrics = context.getResources().getDisplayMetrics();
         int minSide = Math.min(metrics.widthPixels, metrics.heightPixels);
-        int targetSide = isDevicePowerful ? 1080 : 720;
+        // Exynos devices start at 720p to reduce GPU load and heat; users can raise it in settings
+        int targetSide = isDevicePowerful && !isExynos() ? 1080 : 720;
         if (minSide <= targetSide) return 100; // No need to scale down
 
         float ratio = (100f * targetSide / minSide);
         // The value must match the seekbar values
         int increment = context.getResources().getInteger(R.integer.resolution_seekbar_increment);
         return (int) (Math.ceil(ratio / increment) * increment);
+    }
+
+    /// Samsung Exynos SoCs report "exynos...", "samsungexynos..." or "s5e..." as hardware name
+    private static boolean isExynos() {
+        String hardware = Build.HARDWARE.toLowerCase(Locale.ROOT);
+        return hardware.startsWith("exynos")
+                || hardware.startsWith("samsungexynos")
+                || hardware.startsWith("s5e");
     }
 
     /// Check if the device is considered powerful.
